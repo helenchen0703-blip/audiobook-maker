@@ -1,0 +1,12 @@
+# your own books and everything made from them stay local
+work/
+site/
+*.pdf
+*.epub
+.pieces/
+# tools
+venv/
+.venv/
+__pycache__/
+scripts/extract_text
+.DS_Store

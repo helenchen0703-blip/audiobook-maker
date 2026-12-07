@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Four Fables</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@600;900&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Audiobook player template (audiobook-maker). Filled by scripts/build_site.py.
+   Layout: coloured band with a drawn book cover and the player; under it the current
+   chapter's guide (when there are guides) and the chapter list grouped into sections. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121016);--ink:light-dark(#1c1724,#eeeaf4);--mute:light-dark(#6b6378,#b1a9be);--band:#3b2c5e;--band2:#2e2249;--gold:#e6b64c;--on:#f8f5ff;--soft:light-dark(#f1ecf8,#221b2e);--line:light-dark(#e4ddee,#30283d);--acc:light-dark(#5b3f93,#c3a6f5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1080px;margin:0 auto}
+.top{background:linear-gradient(170deg,var(--band),var(--band2));color:var(--on)}
+.hero{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.cover{aspect-ratio:3/4.2;border-radius:4px 10px 10px 4px;overflow:hidden;box-shadow:0 18px 40px rgba(8,0,20,.45);position:relative;background:#fbf8f2;color:#221a2e}
+.cover::before{content:"";position:absolute;left:0;top:0;bottom:0;width:14px;background:linear-gradient(90deg,rgba(0,0,0,.18),rgba(0,0,0,0))}
+.cover .ct{position:absolute;left:12%;right:10%;top:12%;font:900 clamp(20px,2.6vw,28px)/1.2 "Noto Serif SC",Georgia,serif;overflow-wrap:anywhere}
+.cover .ca{position:absolute;left:12%;right:10%;bottom:16%;font-size:13px;color:#6b6378}
+.cover .cb{position:absolute;left:0;right:0;bottom:0;height:9%;background:var(--band)}
+.cover .cl{position:absolute;left:12%;width:30%;top:46%;height:3px;background:var(--gold)}
+h1{font:900 clamp(30px,4.4vw,44px)/1.08 "Noto Serif SC",Georgia,serif;letter-spacing:-.01em;margin:0;text-wrap:balance}
+.sub{font:600 18px/1.4 "Noto Serif SC",serif;margin:6px 0 2px;opacity:.95}
+.by{margin:0 0 18px;opacity:.8;font-size:14px}
+.now{font-size:14px;opacity:.8;margin:0}
+.nowt{font:600 clamp(19px,2.4vw,24px)/1.3 "Noto Serif SC",serif;margin:2px 0 12px}
+.nowt small{font:500 14px/1 "Noto Sans SC",sans-serif;margin-left:8px;padding:3px 8px;border-radius:10px;background:rgba(255,255,255,.14);vertical-align:3px}
+.seek{width:100%;accent-color:var(--gold);height:28px;margin:0;cursor:pointer}
+.times{display:flex;justify-content:space-between;font-size:13px;opacity:.85;font-variant-numeric:tabular-nums}
+.ctl{display:flex;align-items:center;gap:clamp(6px,2vw,14px);margin:12px 0 14px;flex-wrap:wrap}
+.ctl button{width:48px;height:48px;border-radius:50%;border:1px solid rgba(255,255,255,.35);background:transparent;color:inherit;display:grid;place-items:center;cursor:pointer;font:600 12px/1 inherit}
+.ctl button:hover{background:rgba(255,255,255,.12)}
+.ctl .play{width:66px;height:66px;background:var(--gold);color:#221a0a;border:0}
+button:focus-visible{outline:3px solid #f3d98f;outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:14px}
+.chips span{opacity:.8;min-width:4.6em}
+.chip{min-height:36px;padding:0 12px;border-radius:18px;border:1px solid rgba(255,255,255,.35);background:transparent;color:inherit;cursor:pointer;font:500 14px/1 inherit;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--gold);color:#221a0a;border-color:var(--gold)}
+.msg{min-height:1.3em;font-size:13px;margin:8px 0 0;opacity:.9}
+.guide{background:var(--soft);border-radius:14px;padding:18px 20px;margin-bottom:8px}
+.guide h2{font:600 17px/1.4 "Noto Serif SC",serif;margin:0 0 6px;color:var(--acc)}
+.guide p{margin:0;max-width:68ch;white-space:pre-line}
+.sum{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:12px;margin:26px 0 8px}
+.sum h2{font:600 22px/1.3 "Noto Serif SC",serif;margin:0}
+.sum p{margin:0;color:var(--mute);font-size:14px}
+.bar{height:6px;border-radius:3px;background:var(--soft);overflow:hidden;margin:6px 0 18px}
+.bar i{display:block;height:100%;background:var(--acc);width:0;transition:width .4s}
+.sec{margin:22px 0 4px;font:600 15px/1.4 "Noto Serif SC",serif;color:var(--acc)}
+.sec small{display:block;font:400 13px/1.4 "Noto Sans SC",sans-serif;color:var(--mute)}
+.row{display:grid;grid-template-columns:2.6em minmax(0,1fr) auto;gap:6px 10px;align-items:center;padding:10px 8px;border-radius:10px;border-bottom:1px solid var(--line)}
+.row.on{background:var(--soft)}
+.row .n{color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
+.row .t{font-weight:500;cursor:pointer}
+.row.on .t{color:var(--acc);font-weight:700}
+.row .bb{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.row .b{min-height:36px;padding:0 10px;border-radius:18px;border:1px solid var(--line);background:var(--bg);color:inherit;cursor:pointer;font:500 13px/1 inherit;white-space:nowrap}
+.row .b:hover{border-color:var(--acc)}
+.row .b.done{color:var(--acc)}
+.row .b.cur{background:var(--acc);color:var(--bg);border-color:var(--acc)}
+.row .b em{font-style:normal;opacity:.75;font-variant-numeric:tabular-nums}
+.foot{color:var(--mute);font-size:13px;border-top:1px solid var(--line);padding-top:16px;margin-top:28px}
+.foot a{color:inherit}
+[hidden]{display:none!important}
+@media(max-width:600px){.hero{grid-template-columns:1fr;gap:18px}.cover{width:118px}.cover .ct{font-size:15px}.cover .ca{font-size:10px}.row{grid-template-columns:2.2em minmax(0,1fr)}.row .bb{grid-column:2;justify-content:flex-start}.ctl{justify-content:space-between}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<section class="top band">
+  <div class="wrap hero">
+    <div class="cover" aria-hidden="true"><div class="ct" id="cT"></div><div class="cl"></div><div class="ca" id="cA"></div><div class="cb"></div></div>
+    <div>
+      <h1 id="title"></h1>
+      <p class="sub" id="subtitle"></p>
+      <p class="by" id="by"></p>
+      <p class="now" id="nowLab">从这里继续</p>
+      <p class="nowt" id="nowT"></p>
+      <input class="seek" id="seek" type="range" min="0" max="1000" value="0" aria-label="播放进度">
+      <div class="times"><span id="cur">0:00</span><span id="left">-0:00</span></div>
+      <div class="ctl">
+        <button id="prev" aria-label="上一段"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+        <button id="back" aria-label="后退15秒">-15</button>
+        <button id="play" class="play" aria-label="播放"><svg id="ico" width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button>
+        <button id="fwd" aria-label="前进15秒">+15</button>
+        <button id="next" aria-label="下一段"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+      </div>
+      <div class="chips" id="modes" hidden><span>播放顺序</span></div>
+      <div class="chips" id="rates"><span>语速</span></div>
+      <div class="chips" id="sleep"><span>定时关闭</span></div>
+      <p class="msg" id="msg" role="status"></p>
+    </div>
+  </div>
+</section>
+<main class="band">
+  <div class="wrap">
+    <div class="guide" id="guide" hidden><h2 id="gT"></h2><p id="gP"></p></div>
+    <div class="sum"><h2 id="listT">目录</h2><p id="sumT"></p></div>
+    <div class="bar"><i id="sumBar"></i></div>
+    <div id="list"></div>
+    <p class="foot"><span id="note"></span> 听到哪里会自动记在当前这台设备上。用 <a href="https://github.com/helenchen0703-blip/audiobook-maker">audiobook-maker</a> 制作。</p>
+  </div>
+</main>
+<audio id="au" preload="metadata"></audio>
+<script>
+{
+const BOOK = {"title": "Four Fables", "subtitle": "四则伊索寓言 · 示例有声书", "author": "Aesop, retold", "credit": "Read by en-US-AndrewNeural · 导读 zh-CN-XiaoxiaoNeural", "note": "示例内容：伊索寓言为公有领域作品，英文为本项目重新讲述，中文导读为原创。", "sections": [{"at": 0, "title": "Patience", "sub": "关于耐心"}, {"at": 2, "title": "Kindness", "sub": "关于善意"}], "colors": {"band": "#3b2c5e", "band2": "#2e2249", "accent": "#e6b64c"}, "tracks": [{"t": "The Tortoise and the Hare", "m": 52, "g": "龟兔赛跑。兔子总爱炫耀自己跑得快，还嘲笑慢吞吞的乌龟。乌龟提议比一场。兔子一下子遥遥领先，觉得稳赢，就躺在草地上睡着了。乌龟一步一步不停地走，超过了熟睡的兔子，先到了终点。\n听的时候留意这几个词：slow and steady，稳扎稳打；fast asleep，睡得很熟。\n想一想：你最近有没有哪件事，靠的不是速度，而是坚持？", "gd": 31}, {"t": "The Ant and the Grasshopper", "m": 43, "g": "蚂蚁和蚱蜢。整个夏天，蚱蜢在草丛里唱歌，蚂蚁每天搬运麦粒。冬天来了，蚱蜢找不到吃的，只好去敲蚂蚁的门。蚂蚁分了一些食物给它，也提醒它：明年夏天，上午唱歌，下午储粮。\n这个版本里的蚂蚁既懂得准备，也懂得分享。\n留意这几个词：store food，储存食物；shivering，冷得发抖。", "gd": 28}, {"t": "The Lion and the Mouse", "m": 46, "g": "狮子和老鼠。狮子抓住了吵醒它的小老鼠，老鼠求饶说将来也许能帮上忙。狮子觉得好笑，还是放了它。后来狮子被猎人的绳网困住，小老鼠一根一根咬断绳子，救了狮子。\n寓意：再小的善意也不会白费，也不要小看任何人。\n留意这几个词：trap，陷阱；chew through，咬断。", "gd": 27}, {"t": "The North Wind and the Sun", "m": 40, "g": "北风和太阳。它们打赌谁能让路人脱下外套。北风越用力吹，路人把外套裹得越紧；太阳温和地照着，路人自己把外套脱了。\n寓意：温和的力量，往往比强迫更有用。和人沟通也是一样。\n留意这几个词：a cold, hard blast，一阵又冷又猛的风；loosened his collar，松开衣领。", "gd": 27}], "key": "abook-17510d845e"};
+const T = BOOK.tracks || [];
+const HAS_GUIDE = T.some(t => t.gd > 0);
+const MODES = [["导读 + 正文", "both"], ["只听正文", "m"], ["只听导读", "g"]];
+const RATES = [0.8, 0.9, 1, 1.15, 1.25, 1.5, 2];
+const SLEEPS = [["关", 0], ["15 分钟", 15], ["30 分钟", 30], ["60 分钟", 60], ["本段结束", -1]];
+const KEY = BOOK.key || "abook";
+const $ = id => document.getElementById(id);
+const au = $("au");
+let st = { i: 0, k: HAS_GUIDE ? "g" : "m", mode: HAS_GUIDE ? "both" : "m", rate: 1, pos: {}, done: {} };
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && typeof s.i === "number" && s.i < T.length) st = Object.assign(st, s); } catch (e) {}
+if (!HAS_GUIDE) { st.mode = "m"; st.k = "m"; }
+let sleep = 0, sleepAt = 0, lastSave = 0, seeking = false;
+
+const fmt = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
+const mins = s => { const m = Math.round(s / 60); return m >= 60 ? Math.floor(m / 60) + " 小时 " + (m % 60) + " 分" : m + " 分钟"; };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+const say = t => { $("msg").textContent = t; };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const has = (i, k) => k === "m" || T[i].gd > 0;
+const dur = (i, k) => k === "m" ? T[i].m : T[i].gd;
+const kname = k => k === "m" ? "正文" : "导读";
+const queue = () => { const q = []; T.forEach((t, i) => { if (st.mode !== "m" && has(i, "g")) q.push([i, "g"]); if (st.mode !== "g") q.push([i, "m"]); }); return q; };
+
+function head() {
+  $("title").textContent = BOOK.title || "";
+  $("subtitle").textContent = BOOK.subtitle || ""; $("subtitle").hidden = !BOOK.subtitle;
+  $("by").textContent = [BOOK.author, BOOK.credit].filter(Boolean).join(" · ");
+  $("cT").textContent = BOOK.title || ""; $("cA").textContent = BOOK.author || "";
+  $("note").textContent = BOOK.note || "";
+  $("listT").textContent = "目录 · " + T.length + " 段";
+  const c = BOOK.colors || {}, r = document.documentElement.style;
+  if (c.band) r.setProperty("--band", c.band);
+  if (c.band2) r.setProperty("--band2", c.band2);
+  if (c.accent) r.setProperty("--gold", c.accent);
+  $("modes").hidden = !HAS_GUIDE; $("guide").hidden = !HAS_GUIDE;
+}
+function renderList() {
+  let h = "";
+  T.forEach((t, i) => {
+    (BOOK.sections || []).filter(s => s.at === i).forEach(s => { h += '<div class="sec">' + esc(s.title) + (s.sub ? "<small>" + esc(s.sub) + "</small>" : "") + "</div>"; });
+    const btn = k => { if (!has(i, k)) return ""; const c = i === st.i && k === st.k, d = st.done[k + i]; return '<button class="b' + (c ? " cur" : d ? " done" : "") + '" data-i="' + i + '" data-k="' + k + '">' + kname(k) + " <em>" + fmt(dur(i, k)) + "</em>" + (d && !c ? " ✓" : "") + "</button>"; };
+    h += '<div class="row' + (i === st.i ? " on" : "") + '"><span class="n">' + (i + 1) + '</span><span class="t" data-i="' + i + '">' + esc(t.t) + '</span><span class="bb">' + (HAS_GUIDE ? btn("g") : "") + btn("m") + "</span></div>";
+  });
+  $("list").innerHTML = h;
+}
+function renderGuide() { if (!HAS_GUIDE) return; $("gT").textContent = "导读：" + T[st.i].t; $("gP").textContent = T[st.i].g || "这一段没有导读。"; }
+function renderSum() {
+  let all = 0, heard = 0;
+  T.forEach((t, i) => ["g", "m"].forEach(k => { if (has(i, k) && (st.mode === "both" || st.mode === k)) { const d = dur(i, k); all += d; heard += st.done[k + i] ? d : Math.min(d, st.pos[k + i] || 0); } }));
+  const pct = all ? heard / all * 100 : 0;
+  $("sumBar").style.width = pct.toFixed(1) + "%";
+  $("sumT").textContent = "已听 " + Math.floor(pct) + "%，还剩约 " + mins((all - heard) / st.rate);
+}
+function renderNow() {
+  $("nowT").innerHTML = esc(T[st.i].t) + (HAS_GUIDE ? "<small>" + kname(st.k) + "</small>" : "");
+  const d = au.duration || dur(st.i, st.k), t = au.currentTime || 0;
+  $("cur").textContent = fmt(t); $("left").textContent = "-" + fmt(d - t);
+  if (!seeking) $("seek").value = Math.round(t / d * 1000) || 0;
+  $("ico").innerHTML = au.paused ? '<path d="M8 5v14l11-7z"/>' : '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>';
+  $("play").setAttribute("aria-label", au.paused ? "播放" : "暂停");
+  $("nowLab").textContent = au.paused ? "从这里继续" : "正在播放";
+}
+function chips(el, items, cur, fn) {
+  items.forEach(([lab, val]) => {
+    const b = document.createElement("button");
+    b.className = "chip"; b.textContent = lab; b.setAttribute("aria-pressed", val === cur);
+    b.addEventListener("click", () => { [...el.querySelectorAll(".chip")].forEach(x => x.setAttribute("aria-pressed", x === b)); fn(val); });
+    el.appendChild(b);
+  });
+}
+function load(i, k, autoplay) {
+  if (!has(i, k)) k = "m";
+  st.i = i; st.k = k;
+  au.src = "audio/" + k + String(i).padStart(2, "0") + ".mp3";
+  const start = st.done[k + i] ? 0 : (st.pos[k + i] || 0);
+  au.addEventListener("loadedmetadata", () => { if (start > 2) au.currentTime = Math.max(0, start - 3); au.playbackRate = st.rate; renderNow(); }, { once: true });
+  au.playbackRate = st.rate;
+  save(); renderList(); renderGuide(); renderNow(); setMeta();
+  if (autoplay) play();
+}
+function play() { const p = au.play(); if (p && p.catch) p.catch(() => say("浏览器拦下了自动播放，请再点一次播放键。")); }
+function setMeta() {
+  if (!("mediaSession" in navigator)) return;
+  try { navigator.mediaSession.metadata = new MediaMetadata({ title: T[st.i].t + (HAS_GUIDE ? "（" + kname(st.k) + "）" : ""), artist: BOOK.author || "", album: BOOK.title || "" }); } catch (e) {}
+}
+function skip(s) { au.currentTime = Math.min(Math.max(0, au.currentTime + s), (au.duration || 1e9) - 0.5); }
+function step(d) {
+  const q = queue(); let n = q.findIndex(x => x[0] === st.i && x[1] === st.k);
+  if (n < 0) { n = q.findIndex(x => x[0] >= st.i); if (d > 0) n -= 1; }
+  const x = q[n + d];
+  if (x) load(x[0], x[1], true); else if (d > 0) { say("全部听完了。"); renderList(); renderSum(); }
+}
+
+head();
+$("seek").addEventListener("input", () => { seeking = true; $("cur").textContent = fmt($("seek").value / 1000 * (au.duration || dur(st.i, st.k))); });
+$("seek").addEventListener("change", () => { seeking = false; au.currentTime = $("seek").value / 1000 * (au.duration || dur(st.i, st.k)); });
+$("play").addEventListener("click", () => { au.paused ? play() : au.pause(); });
+$("back").addEventListener("click", () => skip(-15));
+$("fwd").addEventListener("click", () => skip(15));
+$("prev").addEventListener("click", () => { if (au.currentTime > 8) au.currentTime = 0; else step(-1); });
+$("next").addEventListener("click", () => step(1));
+$("list").addEventListener("click", e => {
+  const b = e.target.closest(".b"), t = e.target.closest(".t");
+  if (b) { const i = +b.dataset.i, k = b.dataset.k; if (i === st.i && k === st.k) { au.paused ? play() : au.pause(); } else load(i, k, true); }
+  else if (t) load(+t.dataset.i, st.mode === "m" ? "m" : "g", true);
+});
+if (HAS_GUIDE) chips($("modes"), MODES, st.mode, m => { st.mode = m; save(); renderSum(); say(m === "both" ? "每段先听导读，再听正文。" : m === "m" ? "只播放正文。" : "只播放导读。"); });
+chips($("rates"), RATES.map(r => [r + "×", r]), st.rate, r => { st.rate = r; au.playbackRate = r; save(); renderSum(); });
+chips($("sleep"), SLEEPS, 0, m => { sleep = m; sleepAt = m > 0 ? Date.now() + m * 60000 : 0; say(m === 0 ? "" : m < 0 ? "这一段播完后停止。" : m + " 分钟后停止播放。"); });
+au.addEventListener("timeupdate", () => {
+  const kk = st.k + st.i;
+  st.pos[kk] = au.currentTime;
+  if (au.duration && au.duration - au.currentTime < 5) st.done[kk] = true;
+  renderNow();
+  if (sleepAt && Date.now() >= sleepAt) { au.pause(); sleepAt = 0; sleep = 0; say("定时已到，已暂停。"); }
+  if (Date.now() - lastSave > 4000) { lastSave = Date.now(); save(); renderSum(); }
+});
+au.addEventListener("play", renderNow);
+au.addEventListener("pause", () => { save(); renderNow(); renderList(); renderSum(); });
+au.addEventListener("ended", () => {
+  const kk = st.k + st.i; st.done[kk] = true; st.pos[kk] = 0; save();
+  if (sleep < 0) { sleep = 0; say("这一段结束，已停止。"); renderList(); renderSum(); return; }
+  step(1);
+});
+au.addEventListener("error", () => say("这一段音频没能载入，请检查网络后再试。"));
+document.addEventListener("visibilitychange", () => { if (document.hidden) save(); });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input,button")) return;
+  if (e.code === "Space") { e.preventDefault(); $("play").click(); }
+  if (e.key === "ArrowLeft") skip(-15);
+  if (e.key === "ArrowRight") skip(15);
+});
+if ("mediaSession" in navigator) {
+  const ms = navigator.mediaSession, h = (a, f) => { try { ms.setActionHandler(a, f); } catch (e) {} };
+  h("play", play); h("pause", () => au.pause());
+  h("seekbackward", () => skip(-15)); h("seekforward", () => skip(15));
+  h("previoustrack", () => step(-1)); h("nexttrack", () => step(1));
+}
+if (T.length) load(st.i, st.k, false);
+renderSum();
+}
+</script>
+</body>
+</html>

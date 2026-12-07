@@ -1,0 +1,13 @@
+{
+  "title": "Four Fables",
+  "subtitle": "四则伊索寓言 · 示例有声书",
+  "author": "Aesop, retold",
+  "credit": "Read by en-US-AndrewNeural · 导读 zh-CN-XiaoxiaoNeural",
+  "lang": "zh-CN",
+  "sections": [
+    {"at": 0, "title": "Patience", "sub": "关于耐心"},
+    {"at": 2, "title": "Kindness", "sub": "关于善意"}
+  ],
+  "colors": {"band": "#3b2c5e", "band2": "#2e2249", "accent": "#e6b64c"},
+  "note": "示例内容：伊索寓言为公有领域作品，英文为本项目重新讲述，中文导读为原创。"
+}
